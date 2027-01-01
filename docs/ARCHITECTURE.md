@@ -9,7 +9,7 @@ Status: draft (Dec 2026), for the Hinglish study. ModelBench is a research harne
 3. **Raw results are immutable.** Runs only append. Analysis reads raw results and never edits them.
 4. **Separate running from grading from analysis.** A grader can be fixed and rerun without paying for model calls again.
 5. **One command reproduces everything.** `make reproduce` rebuilds every table and figure from committed raw results.
-6. **Ports and adapters.** Models and systems under test sit behind small interfaces.
+6. **Ports and adapters.** Models and fixes sit behind small interfaces.
 
 ## Technology decisions
 
@@ -18,7 +18,7 @@ Status: draft (Dec 2026), for the Hinglish study. ModelBench is a research harne
 | Language | Python 3.12 | Statistics and ML ecosystem |
 | Models | Hugging Face Transformers, small open-weight models | Internals are accessible |
 | Interpretability | PyTorch forward hooks for activation patching | Few dependencies, every step visible |
-| Compute | Free Colab or Kaggle GPU | No cost; runs must resume after a disconnect |
+| Compute | Free Colab or Kaggle GPU (limits not yet tested) | No cost; start with models up to about 3B; runs must resume after a disconnect |
 | Config | YAML validated by Pydantic | Typed, diffable experiment definitions |
 | Cache and results | Parquet files for raw results, queried with DuckDB | No server; results travel with the repo |
 | Statistics | NumPy, SciPy, statsmodels | Bootstrap intervals, McNemar and permutation tests |
@@ -44,8 +44,8 @@ modelbench/
     grid.py           # expands factors into run cells
     runner.py         # batched generation, resumable
     models.py         # load a pinned model and tokenizer
-    fixes/            # transliterate.py, translate.py, patching.py
-    graders/          # answer_match.py, invented_content.py
+    fixes/            # transliterate.py, translate.py (patching.py is a stretch)
+    graders/          # answer_match.py, invented_content.py (correct / wrong / declined)
     stats/            # bootstrap.py, paired.py
     store.py          # Parquet and DuckDB access
   experiments/        # one YAML per experiment, plus PREREGISTRATION.md
@@ -63,7 +63,7 @@ modelbench/
 
 ```sql
 -- datasets/questions.parquet
-question_id, form (en | hi_deva | hi_roman | hinglish), text, gold_answers, topic, checked_by_human
+question_id, form (en | hi_deva | hinglish_scripted | hinglish_typed), typist_id, text, gold_answers, topic, checked_by_human
 
 -- results/raw/runs.parquet (append-only)
 run_id, experiment, model, question_id, form, fix, seed, output,

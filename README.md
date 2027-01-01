@@ -6,34 +6,39 @@ A research study on how much factual accuracy language models lose when people t
 
 ## Research question
 
-When a question is asked in Hinglish instead of Devanagari Hindi or English, **how much accuracy is lost, where inside the model is it lost, and what is the cheapest way to recover it?**
+Benchmarks of Hinglish usually build their text with translation and romanization scripts. **Does Hinglish typed by a real person cost a model as much accuracy as script-made Hinglish, and how much comes back if it is converted to Devanagari before the model answers?**
 
-## Prior work and the gap
+## Prior work
 
-| Study | What it found |
-|---|---|
-| [Dwivedi, DAI workshop at AAAI-27](https://github.com/OmuNaman/hindi-urdu-script-facts) | On 461 multiple-choice facts, accuracy drops sharply from Devanagari to Roman-letter Hindi. Copying the model's internal state from the Devanagari run recovers part of it. |
-| [Choudhary et al., Findings of EACL 2026](https://aclanthology.org/2026.findings-eacl.291.pdf) | Base models do not reliably match how native speakers mix Hindi and English verbs. |
-| [Arimbur et al., 2026](https://arxiv.org/pdf/2611.13058) | Measures token cost for Hindi and Hinglish, but not answer quality. |
+Much of the broad question is already answered, so this study stays narrow.
 
-Candidate gap, **still to be confirmed by a full literature check**: free-written answers (not multiple choice), real code-mixed Hinglish (not only romanized Hindi), and fixes compared by accuracy recovered per extra token.
+| Study | What it found | What it leaves open |
+|---|---|---|
+| [CodeMixTax](https://github.com/sthanika-ai/CodeMixTax) | Across 16 models, romanization costs more accuracy than mixing in English words | Uses one scripted romanization, not human typing; suggests transliterating back but does not test it |
+| [Dwivedi, DAI workshop at AAAI-27](https://github.com/OmuNaman/hindi-urdu-script-facts) | Accuracy drops from Devanagari to Roman Hindi on multiple-choice facts; common spellings close part of the gap; activation patching recovers part of it | Free-written answers |
+| [IndicKLAR](https://arxiv.org/html/2605.29637) | Code-mixed questions in native script stay close to English; translate-then-answer prompting helps | Human-typed Roman input |
+| [Hinglish hallucination probing](https://arxiv.org/html/2609.22138) | Models are far less faithful on synthetic Hinglish in free-form answers | Natural, human-written Hinglish |
+| [Romanized queries in RAG](https://arxiv.org/html/2612.23682) | Rule-based transliteration did not help retrieval | Direct question answering |
+
+The gap above comes from these papers and a few searches. It is **not yet confirmed** by a full literature check, which is the first task.
 
 ## Hypotheses (draft)
 
-- **H1:** free-written factual accuracy is lower for Hinglish than for the same question in Devanagari Hindi or English.
-- **H2:** code-mixed Hinglish behaves differently from plain romanized Hindi.
-- **H3:** transliterating to Devanagari first recovers more accuracy per extra token than translating to English.
-- **H4:** copying internal states from the Devanagari run recovers part of the gap on free-written answers too.
+- **H1:** human-typed Hinglish and script-romanized Hinglish give different accuracy on the same questions.
+- **H2:** converting human-typed Hinglish to Devanagari recovers part of the accuracy lost against Devanagari Hindi.
+- **H3:** that conversion recovers more accuracy per extra token than translating to English.
 
 ## Method
 
 | Element | Design |
 |---|---|
-| Questions | About 150 facts with known answers, each written in English, Devanagari Hindi, romanized Hindi and Hinglish, and checked by a native Hindi speaker |
-| Models | Small open-weight models that run on a free GPU, so their internals can be inspected |
-| Fixes compared | None, transliterate to Devanagari, translate to English, activation patching |
-| Outcomes | Correct answers, invented content, input and output tokens, latency |
-| Statistics | Paired tests on the same question across conditions; bootstrap confidence intervals |
+| Questions | About 150 facts with known answers and accepted aliases, each in English, Devanagari Hindi, script-romanized Hinglish and human-typed Hinglish |
+| Typists | The author plus a few other Hindi speakers, so the result does not rest on one person's spelling |
+| Models | Two or three open-weight models up to about 3B parameters to start; larger ones only if the free GPU allows |
+| Conditions | No fix, transliterate to Devanagari, translate to English |
+| Grading | Each free-written answer is correct, wrong, or declined. A confident wrong answer counts as invented. The grader is checked against 100 hand labels |
+| Statistics | Paired tests on the same question; bootstrap confidence intervals |
+| Stretch | Activation patching, only after the behavioural results are in |
 
 ## Harness
 
@@ -53,10 +58,11 @@ Model versions pinned · prompts and configs committed · seeds and tokens logge
 ## Plan
 
 - [ ] Literature check: confirm or change the gap
-- [ ] Reproduce one result from the Hindi and Urdu script study on one small model
+- [ ] Reproduce one result from CodeMixTax or the Hindi and Urdu script study on one small model
 - [ ] Pre-registration: question, hypotheses, metrics
 - [ ] Question set and pilot run
-- [ ] Full runs, fixes and activation patching
+- [ ] Full runs and fixes
+- [ ] Stretch: activation patching
 - [ ] Analysis and report
 
 Architecture and repository structure: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
