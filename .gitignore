@@ -1,0 +1,11 @@
+__pycache__/
+*.egg-info/
+.venv/
+.env
+.env.*
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+# never commit: raw typist submissions (may hold names or personal text) and model caches
+datasets/private/
+hf_cache/

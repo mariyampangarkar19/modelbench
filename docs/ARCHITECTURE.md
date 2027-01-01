@@ -5,7 +5,7 @@ Status: draft (Dec 2026), for the Hinglish study. ModelBench is a research harne
 ## Principles this design follows
 
 1. **Configuration is data.** Every experiment is fully described by a YAML file; code never hard-codes a model or prompt.
-2. **Pure functions and a cache.** A model call is a function of (model, prompt, input, seed, parameters). Its response is cached by a hash of those, so reruns are free and exact.
+2. **Reruns skip finished work.** Each row has a `run_id` hashed from model revision, prompt, input, seed and parameters. A rerun computes only missing ids.
 3. **Raw results are immutable.** Runs only append. Analysis reads raw results and never edits them.
 4. **Separate running from grading from analysis.** A grader can be fixed and rerun without paying for model calls again.
 5. **One command reproduces everything.** `make reproduce` rebuilds every table and figure from committed raw results.
@@ -18,9 +18,10 @@ Status: draft (Dec 2026), for the Hinglish study. ModelBench is a research harne
 | Language | Python 3.12 | Statistics and ML ecosystem |
 | Models | Hugging Face Transformers, small open-weight models | Internals are accessible |
 | Interpretability | PyTorch forward hooks for activation patching | Few dependencies, every step visible |
-| Compute | Free Colab or Kaggle GPU (limits not yet tested) | No cost; start with models up to about 3B; runs must resume after a disconnect |
+| Compute | Free Colab or Kaggle GPU | Free GPUs are not guaranteed, so runs must resume; 7 to 9B models may need 8-bit loading |
 | Config | YAML validated by Pydantic | Typed, diffable experiment definitions |
-| Cache and results | Parquet files for raw results, queried with DuckDB | No server; results travel with the repo |
+| Results | One Parquet file per finished batch, queried with DuckDB | No server; a disconnect loses only the batch in progress |
+| Transliteration | To be chosen in week 1 (IndicXlit is MIT licensed but installs fairseq from source, so test it first) | The fix must run on the free GPU |
 | Statistics | NumPy, SciPy, statsmodels | Bootstrap intervals, McNemar and permutation tests |
 | Analysis | Jupyter notebooks | Figures are built from committed results |
 
@@ -48,6 +49,7 @@ modelbench/
     graders/          # answer_match.py, invented_content.py (correct / wrong / declined)
     stats/            # bootstrap.py, paired.py
     store.py          # Parquet and DuckDB access
+    schema.py         # data models (built)
   experiments/        # one YAML per experiment, plus PREREGISTRATION.md
   datasets/           # questions in every language form, gold answers
   results/
@@ -79,3 +81,5 @@ run_id, grader, grader_version, correct, invented, detail
 - **Human-checked text.** Hindi and Hinglish forms are verified by a native speaker, not taken straight from machine translation.
 - **Automatic graders are calibrated.** Checked against hand labels before their scores count.
 - **Pre-register before the full run.** The question, hypotheses and metrics are committed first.
+
+See also [user stories](USER_STORIES.md) and [data and security rules](DATA_AND_SECURITY.md).

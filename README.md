@@ -6,45 +6,50 @@ A research study on how much factual accuracy language models lose when people t
 
 ## Research question
 
-Benchmarks of Hinglish usually build their text with translation and romanization scripts. **Does Hinglish typed by a real person cost a model as much accuracy as script-made Hinglish, and how much comes back if it is converted to Devanagari before the model answers?**
+Benchmarks of romanized Hindi and Hinglish mostly build their text with scripts or language models. **For factual questions, does script-made Hinglish predict how models do on Hinglish typed by people, or does it overstate or understate the drop?**
+
+A second question checks an earlier finding in a new setting: how much accuracy comes back if typed Hinglish is converted to Devanagari before the model answers?
 
 ## Prior work
 
-Much of the broad question is already answered, so this study stays narrow.
+This is an extension of existing work, not a new problem.
 
-| Study | What it found | What it leaves open |
+| Study | What it found | What it leaves for this study |
 |---|---|---|
-| [CodeMixTax](https://github.com/sthanika-ai/CodeMixTax) | Across 16 models, romanization costs more accuracy than mixing in English words | Uses one scripted romanization, not human typing; suggests transliterating back but does not test it |
-| [Dwivedi, DAI workshop at AAAI-27](https://github.com/OmuNaman/hindi-urdu-script-facts) | Accuracy drops from Devanagari to Roman Hindi on multiple-choice facts; common spellings close part of the gap; activation patching recovers part of it | Free-written answers |
-| [IndicKLAR](https://arxiv.org/html/2605.29637) | Code-mixed questions in native script stay close to English; translate-then-answer prompting helps | Human-typed Roman input |
-| [Hinglish hallucination probing](https://arxiv.org/html/2609.22138) | Models are far less faithful on synthetic Hinglish in free-form answers | Natural, human-written Hinglish |
-| [Romanized queries in RAG](https://arxiv.org/html/2612.23682) | Rule-based transliteration did not help retrieval | Direct question answering |
+| [Script Gap](https://arxiv.org/html/2512.10780) | On real typed messages in a health triage task, Roman script scores lower than native, and converting back to native script recovers most of it | Factual questions; the same question typed and script-made |
+| [CodeMixTax](https://github.com/sthanika-ai/CodeMixTax) | Across 16 models, romanization costs more than mixing in English words | Uses one scripted romanization, not human typing |
+| [Dwivedi, DAI workshop at AAAI-27](https://github.com/OmuNaman/hindi-urdu-script-facts) | Accuracy drops in Roman letters on multiple-choice facts; common spellings close part of the gap | Free-written answers; spellings from real typists |
+| [IndicKLAR](https://arxiv.org/html/2605.29637) | Code-mixed questions in native script stay close to English | Roman input typed by people |
+| [Hinglish hallucination probing](https://arxiv.org/html/2609.22138) | Models are far less faithful on synthetic Hinglish | Natural, human-written Hinglish |
 
-The gap above comes from these papers and a few searches. It is **not yet confirmed** by a full literature check, which is the first task.
+The gap comes from these papers and a few searches. It is **not yet confirmed** by a full literature check, which is the first task.
 
 ## Hypotheses (draft)
 
-- **H1:** human-typed Hinglish and script-romanized Hinglish give different accuracy on the same questions.
-- **H2:** converting human-typed Hinglish to Devanagari recovers part of the accuracy lost against Devanagari Hindi.
-- **H3:** that conversion recovers more accuracy per extra token than translating to English.
+- **H1:** on the same questions, accuracy on typed Hinglish differs from accuracy on script-made Hinglish.
+- **H2:** converting typed Hinglish to Devanagari recovers most of the drop against Devanagari Hindi, as it did for health triage.
 
 ## Method
 
 | Element | Design |
 |---|---|
-| Questions | About 150 facts with known answers and accepted aliases, each in English, Devanagari Hindi, script-romanized Hinglish and human-typed Hinglish |
-| Typists | The author plus a few other Hindi speakers, so the result does not rest on one person's spelling |
-| Models | Two or three open-weight models up to about 3B parameters to start; larger ones only if the free GPU allows |
-| Conditions | No fix, transliterate to Devanagari, translate to English |
-| Grading | Each free-written answer is correct, wrong, or declined. A confident wrong answer counts as invented. The grader is checked against 100 hand labels |
-| Statistics | Paired tests on the same question; bootstrap confidence intervals |
+| Questions | Facts with known answers, preferably from an openly licensed set. 100 for the pilot; about 300 to 400 for the full study |
+| Forms | English, Devanagari Hindi, script-made Hinglish, typed Hinglish |
+| Typists | The author and at least three other Hindi speakers. Each typed item records who typed it, as a code |
+| Spelling or wording | Typed items are tagged by whether the typist kept the words and only romanized them, or rephrased |
+| Models | Chosen by a 30-question check: a model stays only if it answers at least about 40% in Devanagari, otherwise there is no drop to measure |
+| Conditions | Direct, converted to Devanagari, translated to English |
+| Grading | Correct, wrong, or declined. A confident wrong answer counts as invented. The grader is checked against 100 hand labels |
+| Statistics | Paired tests on the same question; bootstrap intervals that resample questions and typists |
 | Stretch | Activation patching, only after the behavioural results are in |
+
+**What the sample can detect.** With paired answers and about 15% of questions changing between two forms, 150 questions can reliably detect only a gap of about 9 points, and 400 about 5 or 6. A smaller difference should be reported as inconclusive, not as no difference.
 
 ## Harness
 
 ```mermaid
 flowchart LR
-    G[Config grid, YAML] --> R[Runner<br/>cached, seeded]
+    G[Config grid, YAML] --> R[Runner<br/>resumable, seeded]
     R --> S[(Results store<br/>one row per run)]
     S --> GR[Graders<br/>answer match, invented content]
     GR --> AN[Analysis notebooks]
